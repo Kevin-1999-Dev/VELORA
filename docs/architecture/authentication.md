@@ -1,0 +1,113 @@
+# Authentication & Authorization
+
+> Status: **Design proposal — awaiting review**. Sanctum is not installed and no auth code exists yet.
+
+## 1. Requirements to satisfy
+
+- Customers register, log in and access their own data.
+- Admins log in and manage catalog, orders, stock, payments and promotions.
+- API endpoints are protected; authorization is checked server-side on every request.
+- Admin and customer privileges must be cleanly separable for security review.
+
+## 2. Recommendation
+
+Use **Laravel Sanctum** with **one shared `users` table**, **roles via a pivot**, **Policies** for ownership checks, and **route-group middleware** for role checks. This is the smallest design that satisfies the requirements and keeps Identity as the single source of truth.
+
+```mermaid
+flowchart LR
+    FE[React app] -->|Bearer token or SPA cookie| G["auth:sanctum guard"]
+    G --> U[users + roles]
+    G --> R{role check}
+    R -->|customer| C["Customer API<br/>/api/v1/..."]
+    R -->|admin| A["Admin API<br/>/api/v1/admin/..."]
+    C --> P["Policies<br/>ownership checks"]
+    A --> Q["Policies + admin role"]
+```
+
+## 3. One shared users table vs separate admin table
+
+| Option | Pros | Cons | Decision |
+|---|---|---|---|
+| **One `users` table + roles** | One login flow, one token model, an admin can also shop, easy audit of one identity, less duplication. | A bug in role assignment can escalate privileges; admin-specific fields live beside customer fields. | **Chosen.** |
+| Separate `admins` table/guard | Strong physical separation; simpler mental model for staff-only data. | Duplicate auth flows, two token stores, harder to support "admin who is also a customer", more code. | Rejected for now. |
+| Separate databases | Strongest isolation. | Operationally heavy for a single deployment. | Rejected. |
+
+Mitigations for the chosen option:
+- Role/permission assignment is an Identity-only operation, never a request field. `role_id`/roles are excluded from mass assignment and from public registration.
+- Admin endpoints live under a distinct `/api/v1/admin/*` prefix with an explicit role middleware.
+- Policies always check ownership in addition to role (an admin policy is not a substitute for a customer's own-order check where applicable).
+- Tokens carry abilities; abilities are *not* the source of truth for authorization — the database role is.
+
+## 4. Roles and permissions
+
+**Phase 1:** two roles in `roles` — `admin` and `customer` — with `role_user` pivot (a user may hold both). This answers the earlier "Admin and User" requirement using business-accurate naming; if you prefer the literal name `user`, it is a one-row change and should be settled before phase 1.
+
+**Phase 2 (deferred):** `permissions` + `permission_role` when staff need granular rights (e.g. `manage_orders`, `manage_catalog`). Rationale: two roles do not justify a permission graph, but the pivot design means it can be added without changing user rows.
+
+Sanctum token abilities may be used for coarse API scopes (e.g. `orders:read`), but must be revocable and derived from the user's roles at issuance.
+
+## 5. Authentication flows
+
+### Customer registration
+`POST /api/v1/register` → validate → Identity creates user, assigns `customer` role → `UserRegistered` event creates customer profile → return user DTO + token (or require login; decide). Public route, rate-limited.
+
+### Login
+`POST /api/v1/login` → validate credentials with `Auth::attempt` via Identity's `AuthenticateUser` use case → issue Sanctum token → return token + user DTO. Failed attempts are rate-limited; no distinction between "wrong email" and "wrong password" in the response.
+
+### Token mode: bearer vs SPA cookie
+
+| Mode | Pros | Cons | Decision |
+|---|---|---|---|
+| Bearer token via `HasApiTokens` | Simple with a decoupled React app on another origin; easy mobile reuse; explicit revocation. | Token stored in JS (XSS risk); no automatic renewal unless designed. | **Default** for the API. |
+| Sanctum SPA cookie | HttpOnly cookie, CSRF protection, familiar session semantics. | Requires same-site domain/config, CSRF handling, cookie-aware frontend. | Optional if frontend is served from the same domain. |
+
+The React app currently has no API client, so no constraint is baked in. Choose bearer first; switch to cookie mode only if the deployment is same-domain and the team wants HttpOnly storage.
+
+### Logout / revocation
+`POST /api/v1/logout` deletes the current token. Admin token revocation endpoint is admin-only. Token TTL and refresh are open questions (see section 9).
+
+### Password reset and email verification
+Deferred. Do not build them until requirement #11 is answered; design leaves routes in Identity's module.
+
+## 6. Authorization mechanics
+
+| Concern | Mechanism | Rule |
+|---|---|---|
+| Is the caller authenticated? | `auth:sanctum` middleware on `/api/v1` groups (public routes opt out) | Never rely on the frontend hiding buttons. |
+| Is the caller an admin? | Role middleware/Gate in Identity, applied to `/api/v1/admin/*` | Role check happens after authentication. |
+| May this user see/change *this* order/address/cart? | Policy per module (`OrderPolicy`, `AddressPolicy`, `CartPolicy`) | Ownership checked with `user_id` from the token, never from the request body. |
+| May this user perform a high-risk action? | Gate/ability derived from permissions (phase 2) | Deny by default. |
+| External PSP webhooks | Signed request verification in Payments, no user auth | Idempotent by provider event id. |
+
+Policies live in each owning module's `Presentation` (or `Application` authorization port if reused); they call the module's public queries — they never query Eloquent from another module.
+
+## 7. Security boundaries
+
+1. **No trust in client input for identity or role.** `user_id` always comes from `$request->user()`.
+2. **Mass-assignment protection.** `role`, `role_id`, `is_admin`, `status` are never fillable from public requests.
+3. **Admin surface separation.** `/api/v1/admin/*` uses a distinct middleware stack; admin endpoints never accept a `user_id` to impersonate without an explicit, audited feature.
+4. **Rate limiting.** Login and register endpoints throttled; checkout throttled per user.
+5. **Token hygiene.** Tokens shown once, stored hashed by Sanctum, revocable, no tokens in logs or URLs.
+6. **PII.** Never log passwords, tokens, full card data, or full addresses (`architecture-rules.md` rule 32).
+7. **CORS/CSRF.** Bearer mode: restrict allowed origins. Cookie mode: enforce Sanctum's CSRF cookie flow.
+8. **Audit trail.** Admin role changes and refunds should be logged (deferred `audit_logs` table; log identifiers and actor, not payloads).
+
+## 8. Trade-offs
+
+| Decision | Gain | Cost |
+|---|---|---|
+| Shared users table | Simpler, one identity | Requires disciplined role checks; no hard DB separation between staff and customers. |
+| Pivot for roles | Multiple roles, future permissions easy | One extra join on login/authorization; cacheable later. |
+| Policies + middleware | Fine-grained, testable authorization | More classes than a simple `is_admin` flag. |
+| Bearer tokens | Works with decoupled frontend | XSS risk; plan token storage and lifetime carefully. |
+| Sanctum (vs Passport) | Lightweight, no OAuth complexity | No OAuth2 flows if a future partner integration needs them. |
+
+## 9. Open questions for you
+
+1. Should the customer role be named `customer` or `user` in the `roles` table?
+2. Token lifetime and refresh strategy (e.g. 30-day token, explicit refresh endpoint)?
+3. Is email verification required before checkout?
+4. Do admins need granular permissions at launch, or are two roles enough?
+5. Bearer tokens or same-domain SPA cookies for the React app?
+6. MFA for admins — now or later?
+7. Can an admin place orders as a customer (same user with both roles), or must staff accounts be separate?
