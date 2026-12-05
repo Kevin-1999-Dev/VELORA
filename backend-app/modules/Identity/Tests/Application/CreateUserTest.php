@@ -56,6 +56,11 @@ final class FakePasswordHasher implements PasswordHasher
     {
         return 'hashed:'.$plainPassword;
     }
+
+    public function verify(string $plainPassword, string $hashedPassword): bool
+    {
+        return $hashedPassword === 'hashed:'.$plainPassword;
+    }
 }
 
 function makeCreateUser(InMemoryUserRepository $users, InMemoryRoleRepository $roles): CreateUser
