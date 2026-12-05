@@ -32,5 +32,7 @@ The authentication design left token mode and lifetime open. The React frontend 
 
 - `config/sanctum.php`, `.env.example` (`SANCTUM_TOKEN_EXPIRATION`)
 - `modules/Identity/Infrastructure/Adapters/SanctumAccessTokenIssuer.php`
+- `modules/Identity/Infrastructure/Adapters/SanctumAccessTokenRevoker.php`
 - `modules/Identity/Presentation/Http/Controllers/AuthController.php`
+- `modules/Identity/Presentation/Http/Controllers/LogoutController.php`
 - `routes/api.php`, `modules/Identity/Presentation/Http/routes.php`

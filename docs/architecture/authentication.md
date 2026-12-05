@@ -63,8 +63,8 @@ Sanctum token abilities may be used for coarse API scopes (e.g. `orders:read`), 
 
 Bearer tokens with a 30-day lifetime are now implemented; see [ADR 0002](adr/0002-api-token-strategy.md). Cookie mode remains an option if the deployment becomes same-domain and HttpOnly storage is preferred.
 
-### Logout / revocation
-`POST /api/v1/logout` deletes the current token. Admin token revocation endpoint is admin-only. Token TTL and refresh are open questions (see section 9).
+### Logout / revocation (implemented)
+`POST /api/v1/logout` (route name `v1.logout`, `auth:sanctum`) deletes **only the current bearer token**. The controller passes the token id and authenticated user id to `LogoutUser`; the `AccessTokenRevoker` adapter checks both values before deleting. The response is `200` with a confirmation message and `meta.request_id`; unauthenticated calls return `401` with code `unauthenticated`. Revoking all other tokens and admin token revocation remain unimplemented.
 
 ### Password reset and email verification
 Deferred. Do not build them until requirement #11 is answered; design leaves routes in Identity's module.

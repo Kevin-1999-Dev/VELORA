@@ -1,6 +1,6 @@
 # VELORA Backend — System Overview
 
-> Status: **Design proposal — awaiting review**. The Identity scaffold (roles, `users.role_id`, seeders) and `POST /api/v1/login` have been implemented; see [folder-structure.md](folder-structure.md).
+> Status: **Design proposal — awaiting review**. The Identity scaffold (roles, `users.role_id`, seeders) and `POST /api/v1/login` / `POST /api/v1/logout` have been implemented; see [folder-structure.md](folder-structure.md).
 
 ## 1. Purpose
 
@@ -14,7 +14,7 @@ The repository is a monorepo with two applications and shared documentation:
 
 | Path | Current state |
 |---|---|
-| `backend-app/` | Laravel 13 skeleton plus the `modules/Identity` scaffold (roles, `users.role_id`, seeders, login), Sanctum, and `/api/v1/login`. No other API endpoints yet. |
+| `backend-app/` | Laravel 13 skeleton plus the `modules/Identity` scaffold (roles, `users.role_id`, seeders, login/logout), Sanctum, and `/api/v1/login` + `/api/v1/logout`. No other API endpoints yet. |
 | `frontend-app/` | React 19 + Vite skeleton. No API client or domain code yet. |
 | `docs/` | Only `README.md`, which names the intended documents. |
 
