@@ -129,7 +129,7 @@ stateDiagram-v2
 - A coupon can be redeemed at most once per order (unique constraint + redemption record).
 
 ### Customers & Identity
-- One person may hold multiple roles; an admin may also be a customer.
+- Each account has exactly one role (`admin` or `user`); an admin who also needs customer access uses a separate account.
 - Authorization is role/permission based, never inferred from an email domain.
 - Addresses are snapshots on order; later address edits must not change past orders.
 - PII is minimised and never logged in plain text.
@@ -138,7 +138,7 @@ stateDiagram-v2
 
 Detailed sequences, transaction boundaries and failure handling are in the workflow section of [modular-monolith.md](modular-monolith.md#6-cross-module-workflows).
 
-1. **Registration** → create identity → create customer profile → send verification.
+1. **Registration** → create identity → assign `user` role → create customer profile → send verification.
 2. **Browsing** → list categories/products → filter by variant availability → product detail with images.
 3. **Cart** → add variant → validate it is sellable → cart totals are advisory.
 4. **Checkout** → re-price → validate coupon → reserve stock → create order → capture payment → clear cart.

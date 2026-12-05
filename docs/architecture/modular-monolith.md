@@ -24,7 +24,7 @@ A module owns its tables and its model; it exposes commands, queries and events;
 
 | Module | Responsibilities | Owns (tables) | Exposes | Must not access directly | Depends on |
 |---|---|---|---|---|---|
-| **Identity** | Register, authenticate, issue/revoke tokens, roles | `users`, `roles`, `permissions`, pivots, Sanctum tokens | `RegisterUser`, `AuthenticateUser`, `AssignRole`, `IsAdmin`, `UserRegistered` event | Other modules' tables/models; request-supplied role fields | Shared kernel only |
+| **Identity** | Register, authenticate, issue/revoke tokens, roles | `users` (with `role_id`), `roles`, `permissions` (deferred), Sanctum tokens | `RegisterUser`, `AuthenticateUser`, `AssignRole`, `IsAdmin`, `UserRegistered` event | Other modules' tables/models; request-supplied role fields | Shared kernel only |
 | **Customers** | Profile, address book | `customer_profiles`, `customer_addresses` | `CreateProfileForUser`, `GetAddressSnapshot`, `CustomerProfile` query | Identity's `users` table (uses `user_id` + event) | Identity (event), Shared |
 | **Catalog** | Categories, products, variants, images, prices | `categories`, `products`, `product_variants`, `product_images` | `GetSellableVariant`, `GetVariantPrice`, `ListProducts`, variant events | Inventory stock tables; order tables | Shared |
 | **Inventory** | Stock levels, reservations, movements | `stock_items`, `stock_reservations`, `stock_movements` | `ReserveStock`, `ReleaseReservation`, `GetAvailability`, `ReservationExpired` | Catalog Eloquent models; order tables | Catalog (event), Shared |

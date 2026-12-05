@@ -17,7 +17,7 @@
 
 | Module | Tables |
 |---|---|
-| Identity | `users`, `roles`, `permissions`, `role_user`, `permission_role`, `personal_access_tokens` (Sanctum) |
+| Identity | `users` (with `role_id`), `roles`, `permissions` (deferred), `personal_access_tokens` (Sanctum) |
 | Customers | `customer_profiles`, `customer_addresses` |
 | Catalog | `categories`, `products`, `product_variants`, `product_images` |
 | Inventory | `stock_items`, `stock_reservations`, `stock_movements` |
@@ -57,19 +57,20 @@ These are stored as plain IDs with an index, intentionally without FK constraint
 | `id` | bigint unsigned PK | |
 | `name` | varchar(255) | |
 | `email` | varchar(255) | **UNIQUE**, case-insensitive collation |
+| `role_id` | bigint unsigned | **FK → roles** (Identity-internal), required |
 | `email_verified_at` | timestamp NULL | |
 | `password` | varchar(255) | hashed |
 | `status` | enum('active','suspended') | default `active` |
 | `remember_token` | varchar(100) NULL | |
 | `timestamps` | | |
 
-Indexes: `UNIQUE(email)`, `INDEX(status)`.
+Indexes: `UNIQUE(email)`, `INDEX(role_id)`, `INDEX(status)`.
 
 ### `roles`
-`id`, `name` **UNIQUE** (`admin`, `customer`), `display_name`, `timestamps`.
+`id`, `name` **UNIQUE** (`admin`, `user`), `display_name`, `timestamps`.
 
-### `permissions` / `role_user` / `permission_role`
-Deferred until granular admin permissions are confirmed. Design: `permissions(id, name UNIQUE, description)`, pivot `role_permission(role_id, permission_id)` with composite PK, `role_user(user_id, role_id)` with composite PK. **Phase 1 uses only `roles` + `role_user`.** Rationale: two roles do not justify a permission graph; introducing it early invites unused complexity.
+### `permissions` / `permission_role` / `role_user`
+Deferred. Phase 1 uses `roles` + `users.role_id` only (see [ADR 0001](../architecture/adr/0001-user-role-model.md)). Design if needed later: `permissions(id, name UNIQUE, description)`, `role_permission(role_id, permission_id)` with composite PK, and `role_user(user_id, role_id)` if multiple roles per account ever become a requirement.
 
 ### `personal_access_tokens`
 Sanctum's standard table (owned by Identity, created by Sanctum's migration).
@@ -181,7 +182,7 @@ This is the **price snapshot** requirement: changing a Catalog price never chang
 
 ## 12. Indexing and constraints summary
 
-- Every FK column inside a module is indexed.
+- Every FK column inside a module is indexed (including `users.role_id`).
 - Every cross-module ID column is indexed because it is queried through filters.
 - Uniqueness: email, slugs, SKU, `(product_id, size, color)`, role name, coupon code, order number, provider payment/refund/event IDs, `(cart_id, variant_id)`, `(reference_type, reference_id, variant_id)`, `(user_id, idempotency_key)`.
 - Composite indexes follow the query shape: `(user_id, status)` for order history, `(status, created_at)` for admin lists, `(expires_at, status)` for reservation expiry.

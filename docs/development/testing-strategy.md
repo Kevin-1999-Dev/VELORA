@@ -24,7 +24,7 @@ flowchart TB
 
 **What:** value objects, entity invariants, state machines, discount math, money arithmetic, reservation rules.
 
-**Where:** `modules/{Module}/Tests/Unit/` (or `tests/Unit/Modules/{Module}/` if the team prefers one test root — pick one and be consistent).
+**Where:** `modules/{Module}/Tests/Unit/`. Module tests are included through the `Modules` testsuite in `phpunit.xml`.
 
 **Rules:** no Laravel container, no database, no `RefreshDatabase`, no fakes from Laravel. Construct domain objects directly.
 
@@ -115,7 +115,7 @@ Additional boundary tests (behavioural, not just structural):
 
 ## 3. Test data
 
-- One factory per Eloquent model, living in the owning module (e.g. `Modules\Catalog\Infrastructure\Database\Factories\ProductModelFactory` or conventional `database/factories` — decide once when modules are created).
+- Factories live in `database/factories`. `UserFactory` builds `Modules\Identity\Infrastructure\Eloquent\UserModel` and defaults `role_id` to the `user` role.
 - Factories create **infrastructure** records only for integration/feature tests. Application tests build domain objects directly.
 - Named states for common cases: `active product`, `archived variant`, `paid order`, `admin user`.
 - Never rely on a globally seeded database for tests. Each test creates the rows it needs.

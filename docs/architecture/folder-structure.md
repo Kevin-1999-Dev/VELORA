@@ -1,6 +1,6 @@
 # Laravel 13 Folder Structure
 
-> Status: **Design proposal — awaiting review**. No folders, files, or Composer changes have been made.
+> Status: **Design proposal — awaiting review**. The `modules/Identity` scaffold, root PSR-4 mapping, and module test suite now exist; the remainder is proposed.
 
 ## 1. Proposed tree
 
@@ -89,6 +89,8 @@ velora-backend/
 
 Only the root `AGENTS.md` is a project instruction file. There is no `backend-app/AGENTS.md` and no `backend-app/CLAUDE.md`.
 
+Module tests are discovered through the `Modules` testsuite added to `phpunit.xml`.
+
 The simplified example in root `AGENTS.md` §3 is illustrative; it maps to the canonical folders shown above:
 
 | Example in `AGENTS.md` | Canonical folder here | Note |
@@ -153,21 +155,20 @@ Rules:
 - Do not create migrations per module yet: a custom loader adds indirection for little benefit at this size.
 - Switch to `loadMigrationsFrom()` in module providers only when the flat folder becomes hard to navigate.
 
-## 6. Composer autoload (implementation phase only)
+## 6. Composer autoload
 
-The current autoload maps `App\`, `Database\Factories\`, `Database\Seeders\`. To use the tree above, `composer.json` will need:
+`Modules\` is now mapped; `Shared\` remains optional until a universal primitive is actually needed:
 
 ```json
 "psr-4": {
   "App\\": "app/",
   "Modules\\": "modules/",
-  "Shared\\": "shared/",
   "Database\\Factories\\": "database/factories/",
   "Database\\Seeders\\": "database/seeders/"
 }
 ```
 
-**This design phase does not change `composer.json`.** It is listed here so the implementation phase does not forget it.
+`IdentityServiceProvider` is registered in `bootstrap/providers.php`.
 
 ## 7. Optional folders — introduce only when needed
 

@@ -17,8 +17,9 @@ Each context is implemented as one module (see [modular-monolith.md](modular-mon
 - **Responsibilities:** registration, credential verification, token issuance/revocation, role and permission assignment.
 - **Concepts:** User, Credential, Role, Permission, Token.
 - **Entities / VOs:** `User` (aggregate root), `Role`, `Permission`, `Email`, `HashedPassword`, `TokenAbility`.
-- **Rules:** one shared user table; a person may hold multiple roles; admin privileges never inferred from request data; tokens are revocable.
-- **Owns:** `users`, `roles`, `permissions`, `role_user`, `permission_role`, Sanctum `personal_access_tokens`.
+- **Rules:** one shared user table; each account has exactly one role via `users.role_id`; admin privileges never inferred from request data; tokens are revocable.
+- **Owns:** `users` (with `role_id`), `roles`, `permissions` (deferred), Sanctum `personal_access_tokens`.
+- **Implemented:** `roles` (`admin`, `user`), `users.role_id`, `CreateRole` / `CreateUser` use cases, and the role/user seeders.
 - **Relationships:** publishes `UserRegistered`, `UserDeleted`; exposes `AuthenticateUser`, `RegisterUser`, `AssignRole`, `IsUserAdmin` queries. Other contexts store plain `user_id` and ask Identity only when authorization is required.
 
 ### 2.2 Customers

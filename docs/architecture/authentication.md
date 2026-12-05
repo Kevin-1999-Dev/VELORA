@@ -11,7 +11,7 @@
 
 ## 2. Recommendation
 
-Use **Laravel Sanctum** with **one shared `users` table**, **roles via a pivot**, **Policies** for ownership checks, and **route-group middleware** for role checks. This is the smallest design that satisfies the requirements and keeps Identity as the single source of truth.
+Use **Laravel Sanctum** with **one shared `users` table**, **roles via a single `role_id` foreign key**, **Policies** for ownership checks, and **route-group middleware** for role checks. This is the smallest design that satisfies the requirements and keeps Identity as the single source of truth.
 
 ```mermaid
 flowchart LR
@@ -40,16 +40,16 @@ Mitigations for the chosen option:
 
 ## 4. Roles and permissions
 
-**Phase 1:** two roles in `roles` — `admin` and `customer` — with `role_user` pivot (a user may hold both). This answers the earlier "Admin and User" requirement using business-accurate naming; if you prefer the literal name `user`, it is a one-row change and should be settled before phase 1.
+**Phase 1 (implemented):** two roles in `roles` — `admin` and `user` — and a single `users.role_id` foreign key. Each account has exactly one role; there is no `role_user` pivot. This overrides the earlier pivot proposal; see [ADR 0001](adr/0001-user-role-model.md).
 
-**Phase 2 (deferred):** `permissions` + `permission_role` when staff need granular rights (e.g. `manage_orders`, `manage_catalog`). Rationale: two roles do not justify a permission graph, but the pivot design means it can be added without changing user rows.
+**Phase 2 (deferred):** `permissions` + `permission_role` when staff need granular rights (e.g. `manage_orders`, `manage_catalog`). Introduce a pivot later only if multiple roles per account become a real requirement.
 
 Sanctum token abilities may be used for coarse API scopes (e.g. `orders:read`), but must be revocable and derived from the user's roles at issuance.
 
 ## 5. Authentication flows
 
 ### Customer registration
-`POST /api/v1/register` → validate → Identity creates user, assigns `customer` role → `UserRegistered` event creates customer profile → return user DTO + token (or require login; decide). Public route, rate-limited.
+`POST /api/v1/register` → validate → Identity creates user, assigns `user` role → `UserRegistered` event creates customer profile → return user DTO + token (or require login; decide). Public route, rate-limited.
 
 ### Login
 `POST /api/v1/login` → validate credentials with `Auth::attempt` via Identity's `AuthenticateUser` use case → issue Sanctum token → return token + user DTO. Failed attempts are rate-limited; no distinction between "wrong email" and "wrong password" in the response.
@@ -97,14 +97,14 @@ Policies live in each owning module's `Presentation` (or `Application` authoriza
 | Decision | Gain | Cost |
 |---|---|---|
 | Shared users table | Simpler, one identity | Requires disciplined role checks; no hard DB separation between staff and customers. |
-| Pivot for roles | Multiple roles, future permissions easy | One extra join on login/authorization; cacheable later. |
+| Single `role_id` column | Simple, explicit, one role per account | Cannot hold multiple roles without migrating to a pivot; role values guarded by the `RoleName` value object. |
 | Policies + middleware | Fine-grained, testable authorization | More classes than a simple `is_admin` flag. |
 | Bearer tokens | Works with decoupled frontend | XSS risk; plan token storage and lifetime carefully. |
 | Sanctum (vs Passport) | Lightweight, no OAuth complexity | No OAuth2 flows if a future partner integration needs them. |
 
 ## 9. Open questions for you
 
-1. Should the customer role be named `customer` or `user` in the `roles` table?
+1. ~~Should the customer role be named `customer` or `user`?~~ **Decided:** `admin` and `user`.
 2. Token lifetime and refresh strategy (e.g. 30-day token, explicit refresh endpoint)?
 3. Is email verification required before checkout?
 4. Do admins need granular permissions at launch, or are two roles enough?

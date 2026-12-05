@@ -8,8 +8,7 @@
 ```mermaid
 erDiagram
     %% ---------- Identity & Access ----------
-    USERS ||--o{ ROLE_USER : assigned
-    ROLES ||--o{ ROLE_USER : granted
+    ROLES ||--o{ USERS : "assigned to users"
     USERS ||--o{ PERSONAL_ACCESS_TOKENS : owns
 
     %% ---------- Customers ----------
@@ -51,6 +50,7 @@ erDiagram
     USERS {
         bigint id PK
         string email UK
+        bigint role_id FK
         string name
         string password
         enum status
@@ -59,10 +59,6 @@ erDiagram
     ROLES {
         bigint id PK
         string name UK
-    }
-    ROLE_USER {
-        bigint user_id FK
-        bigint role_id FK
     }
     PERSONAL_ACCESS_TOKENS {
         bigint id PK
