@@ -1,6 +1,6 @@
 # Laravel 13 Folder Structure
 
-> Status: **Design proposal — awaiting review**. The `modules/Identity` scaffold, root PSR-4 mapping, and module test suite now exist; the remainder is proposed.
+> Status: **Design proposal — awaiting review**. The `modules/Identity` scaffold (including login Presentation and routes), root PSR-4 mapping, and module test suite now exist; the remainder is proposed.
 
 ## 1. Proposed tree
 
@@ -124,7 +124,7 @@ Each module owns a provider at `modules/{M}/Infrastructure/Providers/{M}ServiceP
 
 1. Binds the module's public interfaces (Application ports, repository interfaces) to their Infrastructure implementations.
 2. Registers event listeners owned by the module.
-3. Loads the module's routes: `$this->loadRoutesFrom(__DIR__.'/../../Presentation/Http/routes.php')`.
+3. Module routes are composed centrally in `routes/api.php`, which requires `Presentation/Http/routes.php`. The provider does not call `loadRoutesFrom()` for API routes, avoiding duplicate registration.
 4. Registers console commands and scheduled tasks the module owns.
 5. Optionally loads module-local migrations via `$this->loadMigrationsFrom(...)` (only if the flat directory is later abandoned).
 

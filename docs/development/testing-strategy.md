@@ -159,7 +159,7 @@ Before any feature is called done, these must exist:
 1. Domain tests for money, variant availability, order state machine, coupon cap.
 2. Application test for `PlaceOrder` (success + insufficient stock + duplicate key + payment failure).
 3. Application test for `ReserveStock` concurrency-equivalent behaviour.
-4. Feature tests for register, login, browse products, add to cart, checkout (success + validation + auth), and webhook replay.
+4. Feature tests for login (implemented: admin/user success, invalid credentials, validation, rate limiting) plus future register, browse products, add to cart, checkout, and webhook replay.
 5. Architecture tests enforcing domain purity and no cross-module imports.
 
 Everything else can grow with the features.

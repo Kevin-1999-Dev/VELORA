@@ -1,6 +1,6 @@
 # Authentication & Authorization
 
-> Status: **Design proposal — awaiting review**. Sanctum is not installed and no auth code exists yet.
+> Status: **Design proposal — awaiting review**. Sanctum is installed; the admin/user bearer login endpoint is implemented. Registration, protected endpoints, and logout remain unimplemented.
 
 ## 1. Requirements to satisfy
 
@@ -51,17 +51,17 @@ Sanctum token abilities may be used for coarse API scopes (e.g. `orders:read`), 
 ### Customer registration
 `POST /api/v1/register` → validate → Identity creates user, assigns `user` role → `UserRegistered` event creates customer profile → return user DTO + token (or require login; decide). Public route, rate-limited.
 
-### Login
-`POST /api/v1/login` → validate credentials with `Auth::attempt` via Identity's `AuthenticateUser` use case → issue Sanctum token → return token + user DTO. Failed attempts are rate-limited; no distinction between "wrong email" and "wrong password" in the response.
+### Login (implemented)
+`POST /api/v1/login` (route name `v1.login`, public, throttled to 6 attempts/minute) → `LoginRequest` validates email/password → Identity's `AuthenticateUser` use case verifies credentials → `AccessTokenIssuer` issues a Sanctum bearer token → JSON response with `data.user`, `data.access_token`, `data.token_type`, `data.expires_in`, and `meta.request_id`. Invalid credentials return `401` with code `invalid_credentials`; there is no distinction between wrong email and wrong password. Validation failures return `422`.
 
 ### Token mode: bearer vs SPA cookie
 
 | Mode | Pros | Cons | Decision |
 |---|---|---|---|
-| Bearer token via `HasApiTokens` | Simple with a decoupled React app on another origin; easy mobile reuse; explicit revocation. | Token stored in JS (XSS risk); no automatic renewal unless designed. | **Default** for the API. |
+| Bearer token via `HasApiTokens` | Simple with a decoupled React app on another origin; easy mobile reuse; explicit revocation. | Token stored in JS (XSS risk); no automatic renewal unless designed. | **Chosen** — 30-day expiry, no refresh endpoint. |
 | Sanctum SPA cookie | HttpOnly cookie, CSRF protection, familiar session semantics. | Requires same-site domain/config, CSRF handling, cookie-aware frontend. | Optional if frontend is served from the same domain. |
 
-The React app currently has no API client, so no constraint is baked in. Choose bearer first; switch to cookie mode only if the deployment is same-domain and the team wants HttpOnly storage.
+Bearer tokens with a 30-day lifetime are now implemented; see [ADR 0002](adr/0002-api-token-strategy.md). Cookie mode remains an option if the deployment becomes same-domain and HttpOnly storage is preferred.
 
 ### Logout / revocation
 `POST /api/v1/logout` deletes the current token. Admin token revocation endpoint is admin-only. Token TTL and refresh are open questions (see section 9).
@@ -105,9 +105,9 @@ Policies live in each owning module's `Presentation` (or `Application` authoriza
 ## 9. Open questions for you
 
 1. ~~Should the customer role be named `customer` or `user`?~~ **Decided:** `admin` and `user`.
-2. Token lifetime and refresh strategy (e.g. 30-day token, explicit refresh endpoint)?
+2. ~~Token lifetime and refresh strategy?~~ **Decided:** 30-day bearer token, no refresh endpoint.
 3. Is email verification required before checkout?
 4. Do admins need granular permissions at launch, or are two roles enough?
-5. Bearer tokens or same-domain SPA cookies for the React app?
+5. ~~Bearer tokens or SPA cookies?~~ **Decided:** bearer tokens.
 6. MFA for admins — now or later?
 7. Can an admin place orders as a customer (same user with both roles), or must staff accounts be separate?

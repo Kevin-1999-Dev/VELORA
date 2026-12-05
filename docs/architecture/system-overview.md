@@ -1,6 +1,6 @@
 # VELORA Backend — System Overview
 
-> Status: **Design proposal — awaiting review**. The initial Identity scaffold (roles, `users.role_id`, seeders) has been implemented; see [folder-structure.md](folder-structure.md).
+> Status: **Design proposal — awaiting review**. The Identity scaffold (roles, `users.role_id`, seeders) and `POST /api/v1/login` have been implemented; see [folder-structure.md](folder-structure.md).
 
 ## 1. Purpose
 
@@ -14,13 +14,13 @@ The repository is a monorepo with two applications and shared documentation:
 
 | Path | Current state |
 |---|---|
-| `backend-app/` | Laravel 13 skeleton plus the initial `modules/Identity` scaffold (roles, `users.role_id`, seeders). No API routes, no Sanctum. |
+| `backend-app/` | Laravel 13 skeleton plus the `modules/Identity` scaffold (roles, `users.role_id`, seeders, login), Sanctum, and `/api/v1/login`. No other API endpoints yet. |
 | `frontend-app/` | React 19 + Vite skeleton. No API client or domain code yet. |
 | `docs/` | Only `README.md`, which names the intended documents. |
 
 Specific facts that constrain the design:
 
-- `backend-app/composer.json` requires `php: ^8.3`, `laravel/framework: ^13.17`; Pest 4 and Pint are installed. PSR-4 now maps `Modules\` to `modules/`. **Laravel Sanctum is not yet installed.**
+- `backend-app/composer.json` requires `php: ^8.3`, `laravel/framework: ^13.17`, and `laravel/sanctum`; Pest 4 and Pint are installed. PSR-4 maps `Modules\` to `modules/`.
 - `backend-app/bootstrap/app.php` registers only `web.php` and `console.php`; it already renders JSON for `api/*` requests. An `api.php` route file must be added in the implementation phase.
 - `config/database.php` defaults to SQLite, while `.env.example` configures MySQL. `phpunit.xml` forces in-memory SQLite for tests.
 - The `User` model uses Laravel 13 attribute style (`#[Fillable]`, `#[Hidden]`) and a `casts()` method — new code should follow that style.
