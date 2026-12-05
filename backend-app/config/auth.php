@@ -1,6 +1,6 @@
 <?php
 
-use App\Models\User;
+use Modules\Identity\Infrastructure\Eloquent\UserModel as User;
 
 return [
 
