@@ -35,11 +35,12 @@ Each context is implemented as one module (see [modular-monolith.md](modular-mon
 ### 2.3 Catalog
 
 - **Purpose:** describe what VELORA sells.
-- **Responsibilities:** categories, products, variants, images, product lifecycle (draft → active → archived).
-- **Concepts:** Product, Variant, SKU, Category, ProductImage, Price, Size, Color.
-- **Entities / VOs:** `Product` (aggregate root), `Variant` (entity inside product aggregate), `Category` (aggregate root), `ProductImage`, `Money`, `Sku`, `Slug`, `ProductStatus`.
-- **Rules:** SKU unique; variant tuple unique; price positive; archiving does not delete historical data; images belong to product (and optionally a variant).
-- **Owns:** `categories`, `products`, `product_variants`, `product_images`. Deferred: `brands`, `attribute_definitions`.
+- **Responsibilities:** brands, categories, products, variants, images, product lifecycle (draft → active → archived).
+- **Concepts:** Brand, Product, Variant, SKU, Category, ProductImage, Price, Size, Color.
+- **Entities / VOs:** `Brand` (aggregate root), `Product` (aggregate root), `Variant` (entity inside product aggregate), `Category` (aggregate root), `ProductImage`, `BrandName`, `Slug`, `Money`, `Sku`, `ProductStatus`.
+- **Rules:** brand name and slug unique; slug generated from name; SKU unique; variant tuple unique; price positive; archiving does not delete historical data; images belong to product (and optionally a variant).
+- **Owns:** `brands`, `categories`, `products` (with `brand_id`), `product_variants`, `product_images`. Deferred: `attribute_definitions`.
+- **Implemented:** `brands` table and admin-only `CreateBrand` use case / `POST /api/v1/admin/brands`. No seeder.
 - **Relationships:** publishes `ProductCreated`, `VariantPriceChanged`, `VariantArchived`, `ProductPublished`; exposes `GetSellableVariant`, `GetVariantPrice`, `ListProducts`. Ordering and Cart hold *snapshots*, not live references. Inventory keys stock by `variant_id` as a plain identifier.
 
 ### 2.4 Inventory

@@ -16,6 +16,7 @@ erDiagram
     USERS ||..o{ CUSTOMER_ADDRESSES : "address book"
 
     %% ---------- Catalog ----------
+    BRANDS ||--o{ PRODUCTS : "groups products"
     CATEGORIES ||--o{ CATEGORIES : "parent of"
     CATEGORIES ||--o{ PRODUCTS : groups
     PRODUCTS ||--|{ PRODUCT_VARIANTS : "has variants"
@@ -80,6 +81,12 @@ erDiagram
         boolean is_default_shipping
     }
 
+    BRANDS {
+        bigint id PK
+        string name UK
+        string slug UK
+        boolean is_active
+    }
     CATEGORIES {
         bigint id PK
         bigint parent_id FK
@@ -89,6 +96,7 @@ erDiagram
     PRODUCTS {
         bigint id PK
         bigint category_id FK
+        bigint brand_id FK
         string slug UK
         enum status
     }

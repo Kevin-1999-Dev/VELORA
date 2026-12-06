@@ -1,6 +1,6 @@
 # Laravel 13 Folder Structure
 
-> Status: **Design proposal — awaiting review**. The `modules/Identity` scaffold (including login Presentation and routes), root PSR-4 mapping, and module test suite now exist; the remainder is proposed.
+> Status: **Design proposal — awaiting review**. The `modules/Identity` and `modules/Catalog` scaffolds, root PSR-4 mapping, and module test suites now exist; the remainder is proposed.
 
 ## 1. Proposed tree
 

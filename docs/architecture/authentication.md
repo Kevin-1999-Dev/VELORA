@@ -74,7 +74,7 @@ Deferred. Do not build them until requirement #11 is answered; design leaves rou
 | Concern | Mechanism | Rule |
 |---|---|---|
 | Is the caller authenticated? | `auth:sanctum` middleware on `/api/v1` groups (public routes opt out) | Never rely on the frontend hiding buttons. |
-| Is the caller an admin? | Role middleware/Gate in Identity, applied to `/api/v1/admin/*` | Role check happens after authentication. |
+| Is the caller an admin? | Identity defines an `admin` Gate; admin routes use `auth:sanctum` + `can:admin` (already applied to `/api/v1/admin/brands`) | Role check happens after authentication; failures return `403` with code `forbidden`. |
 | May this user see/change *this* order/address/cart? | Policy per module (`OrderPolicy`, `AddressPolicy`, `CartPolicy`) | Ownership checked with `user_id` from the token, never from the request body. |
 | May this user perform a high-risk action? | Gate/ability derived from permissions (phase 2) | Deny by default. |
 | External PSP webhooks | Signed request verification in Payments, no user auth | Idempotent by provider event id. |

@@ -19,7 +19,7 @@
 |---|---|
 | Identity | `users` (with `role_id`), `roles`, `permissions` (deferred), `personal_access_tokens` (Sanctum) |
 | Customers | `customer_profiles`, `customer_addresses` |
-| Catalog | `categories`, `products`, `product_variants`, `product_images` |
+| Catalog | `brands`, `categories`, `products`, `product_variants`, `product_images` |
 | Inventory | `stock_items`, `stock_reservations`, `stock_movements` |
 | Cart | `carts`, `cart_items` |
 | Ordering | `orders`, `order_items`, `checkout_requests` |
@@ -87,11 +87,14 @@ Indexes: `INDEX(user_id)`, partial/filtered unique on `(user_id, is_default_ship
 
 ## 6. Catalog
 
+### `brands`
+`id` PK, `name` varchar(100) **UNIQUE**, `slug` varchar(100) **UNIQUE** (generated from name, lowercase), `description` text NULL, `is_active` boolean default true, `timestamps`. Indexes: `UNIQUE(name)`, `UNIQUE(slug)`. Created through the admin-only `POST /api/v1/admin/brands` endpoint; no seeder.
+
 ### `categories`
 `id` PK, `parent_id` bigint unsigned NULL **FK self**, `name` varchar(255), `slug` varchar(255) **UNIQUE**, `description` text NULL, `is_active` boolean default true, `sort_order` int default 0, `timestamps`. Index: `(parent_id, is_active)`.
 
 ### `products`
-`id` PK, `category_id` bigint unsigned NULL **FK → categories**, `name` varchar(255), `slug` varchar(255) **UNIQUE**, `description` longtext NULL, `brand` varchar(100) NULL, `status` enum('draft','active','archived') default 'draft', `timestamps`. Indexes: `UNIQUE(slug)`, `INDEX(category_id, status)`, `INDEX(status)`.
+`id` PK, `category_id` bigint unsigned NULL **FK → categories**, `brand_id` bigint unsigned NULL **FK → brands**, `name` varchar(255), `slug` varchar(255) **UNIQUE**, `description` longtext NULL, `status` enum('draft','active','archived') default 'draft', `timestamps`. Indexes: `UNIQUE(slug)`, `INDEX(category_id, status)`, `INDEX(brand_id)`, `INDEX(status)`. The earlier `brand` string was replaced by the Catalog-internal `brand_id` FK when `brands` was introduced.
 
 ### `product_variants`
 `id` PK, `product_id` bigint unsigned NOT NULL **FK → products (ON DELETE CASCADE)**, `sku` varchar(100) **UNIQUE**, `size` varchar(50) NULL, `color` varchar(50) NULL, `price_minor` bigint unsigned NOT NULL, `compare_at_price_minor` bigint unsigned NULL, `currency` char(3) default 'USD', `is_active` boolean default true, `timestamps`.
@@ -198,6 +201,6 @@ This is the **price snapshot** requirement: changing a Catalog price never chang
 
 ## 14. Explicitly deferred tables
 
-`brands`, `attribute_definitions`, `product_reviews`, `wishlists`, `shipments`, `shipping_rates`, `tax_rates`, `notifications`, `audit_logs`, `returns`, `rma_items`, `store_locations`, `warehouses`.
+`attribute_definitions`, `product_reviews`, `wishlists`, `shipments`, `shipping_rates`, `tax_rates`, `notifications`, `audit_logs`, `returns`, `rma_items`, `store_locations`, `warehouses`. (`brands` was implemented; see §6.)
 
 Add them only when the corresponding unresolved requirement is answered. See [domain-analysis.md](../architecture/domain-analysis.md#7-missing-and-ambiguous-requirements).

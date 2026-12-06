@@ -97,7 +97,7 @@ See [testing-strategy.md](../development/testing-strategy.md).
 }
 ```
 
-37. Domain errors use stable machine-readable codes, not free text as the only signal:
+37. Domain/authorization errors use stable machine-readable codes, not free text as the only signal. Implemented codes include `invalid_credentials`, `unauthenticated`, `forbidden`, and `brand_exists`:
 
 ```json
 {

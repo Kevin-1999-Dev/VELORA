@@ -81,6 +81,7 @@ Language boundaries matter: "Product" in Catalog means a merchandising object; "
 - A variant belongs to exactly one product; a product has one or more variants.
 - `SKU` is globally unique; `(product_id, size, color)` is unique.
 - Publishing/unpublishing a product changes what customers can see, but **must not** alter existing order snapshots.
+- Brand name and slug are unique; a product references a brand by `brand_id`, not by a free-text brand string.
 - Prices are positive integers in minor units plus a currency code.
 
 ### Inventory
@@ -163,7 +164,7 @@ These need your decision. Each has a direct architectural consequence.
 | 10 | Admin permission granularity (super admin vs staff)? | Roles table vs roles+permissions tables. | Two roles now; permissions table deferred. |
 | 11 | Email verification required before purchase? | Identity workflow and middleware. | Not required in v1. |
 | 12 | Product images: local disk or object storage? CDN? | Infrastructure port and URL generation. | Local disk behind a storage port; S3-compatible later. |
-| 13 | Product attributes beyond size/color (material, fit, brand)? | Catalog schema and possibly an EAV design. | Strings on variant + product; no EAV yet. |
+| 13 | Product attributes beyond size/color (material, fit, brand)? | Catalog schema and possibly an EAV design. | **Partly decided:** brand is now a first-class Catalog entity (`brands`); size/color remain strings; no EAV yet. |
 | 14 | Do carts expire? Anonymous carts? | Cart schema, TTL jobs, guest token strategy. | 30-day expiry; authenticated carts only. |
 | 15 | Inventory reservation TTL? | Concurrency and release job. | 15 minutes, configurable. |
 
